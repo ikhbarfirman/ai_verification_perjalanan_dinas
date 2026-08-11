@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Verifikator - Perjalanan Dinas</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-50 min-h-screen">
+<!-- Header -->
+<div class="bg-white shadow-sm border-b">
+  <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white"><i class="fa-solid fa-file-shield"></i></div>
+      <div>
+        <h1 class="font-bold text-lg">Verifikasi Perjalanan Dinas</h1>
+        <p class="text-xs text-gray-500">AI-Assisted • Docling OCR + Gemma-4-12B</p>
+      </div>
+    </div>
+    <div class="flex gap-2">
+      <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs">vLLM: Online</span>
+      <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs">Docling: Online</span>
+    </div>
+  </div>
+</div>
+
+<div class="max-w-7xl mx-auto px-6 py-6 grid grid-cols-12 gap-6">
+  <!-- Left: Upload & List -->
+  <div class="col-span-4 space-y-6">
+    <div class="bg-white rounded-xl shadow-sm p-5">
+      <h2 class="font-semibold mb-4"><i class="fa-solid fa-upload mr-2"></i>Upload Pengajuan Baru</h2>
+      <form id="verifyForm" class="space-y-3">
+        <input type="text" id="employee_id" placeholder="NIK Karyawan (88021)" class="w-full border rounded-lg px-3 py-2 text-sm" required value="EMP-88021">
+        <input type="text" id="employee_name" placeholder="Nama Karyawan" class="w-full border rounded-lg px-3 py-2 text-sm" required value="Budi Santoso">
+        <input type="text" id="submission_id" placeholder="Submission ID (auto jika kosong)" class="w-full border rounded-lg px-3 py-2 text-sm">
+        
+        <label class="block text-xs font-medium">Evidence Expenses (Kwitansi Hotel)</label>
+        <input type="file" id="evidence" accept=".pdf,.jpg,.png" class="w-full text-xs" required>
+        
+        <label class="block text-xs font-medium">SPPD</label>
+        <input type="file" id="sppd" accept=".pdf,.jpg,.png" class="w-full text-xs" required>
+        
+        <label class="block text-xs font-medium">Laporan Pekerjaan</label>
+        <input type="file" id="laporan" accept=".pdf,.jpg,.png" class="w-full text-xs" required>
+        
+        <button type="submit" id="btnVerify" class="w-full bg-blue-600 text-white py-2.5 rounded-lg font-medium hover:bg-blue-700 text-sm">
+          <i class="fa-solid fa-wand-magic-sparkles mr-2"></i>Verifikasi dengan AI
+        </button>
+      </form>
+      <div id="verifyStatus" class="mt-3 text-xs text-gray-500"></div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm p-5">
+      <h2 class="font-semibold mb-3 text-sm">Riwayat Pengajuan</h2>
+      <div id="submissionList" class="space-y-2 max-h-[400px] overflow-y-auto">
+        <p class="text-xs text-gray-400">Loading...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Result -->
+  <div class="col-span-8">
+    <div id="emptyState" class="bg-white rounded-xl shadow-sm p-12 text-center">
+      <i class="fa-solid fa-file-circle-question text-4xl text-gray-300 mb-3"></i>
+      <p class="text-gray-500 text-sm">Pilih pengajuan di kiri atau upload baru untuk melihat hasil verifikasi AI</p>
+    </div>
+
+    <div id="resultPanel" class="hidden space-y-4">
+      <!-- AI Recommendation -->
+      <div class="bg-white rounded-xl shadow-sm p-5 border-l-4" id="recommendationCard">
+        <div class="flex justify-between items-start">
+          <div>
+            <p class="text-xs text-gray-500">AI Recommendation</p>
+            <h2 class="text-2xl font-bold" id="aiRec">APPROVE</h2>
+            <p class="text-sm text-gray-600 mt-1" id="aiReason">-</p>
+          </div>
+          <div class="text-right">
+            <p class="text-xs text-gray-500">Confidence</p>
+            <p class="text-xl font-bold" id="aiConf">95%</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="bg-white rounded-xl shadow-sm">
+        <div class="border-b flex gap-6 px-5">
+          <button onclick="switchTab('evidence')" class="tab-btn py-3 text-sm font-medium border-b-2 border-blue-600" data-tab="evidence">Evidence</button>
+          <button onclick="switchTab('sppd')" class="tab-btn py-3 text-sm font-medium text-gray-500" data-tab="sppd">SPPD</button>
+          <button onclick="switchTab('laporan')" class="tab-btn py-3 text-sm font-medium text-gray-500" data-tab="laporan">Laporan</button>
+          <button onclick="switchTab('cross')" class="tab-btn py-3 text-sm font-medium text-gray-500" data-tab="cross">Cross-Check</button>
+        </div>
+        <div class="p-5">
+          <div id="tab-evidence" class="tab-content"></div>
+          <div id="tab-sppd" class="tab-content hidden"></div>
+          <div id="tab-laporan" class="tab-content hidden"></div>
+          <div id="tab-cross" class="tab-content hidden"></div>
+        </div>
+      </div>
+
+      <!-- Human Decision -->
+      <div class="bg-white rounded-xl shadow-sm p-5">
+        <h3 class="font-semibold text-sm mb-3"><i class="fa-solid fa-user-check mr-2"></i>Keputusan Verifikator (Wajib cek dokumen asli!)</h3>
+        <div class="grid grid-cols-3 gap-2 mb-3">
+          <button onclick="setDecision('APPROVE')" id="btn-APPROVE" class="decision-btn py-2 rounded-lg border text-sm font-medium">🟢 APPROVE</button>
+          <button onclick="setDecision('REVIEW')" id="btn-REVIEW" class="decision-btn py-2 rounded-lg border text-sm font-medium">🟡 REVIEW</button>
+          <button onclick="setDecision('REJECT')" id="btn-REJECT" class="decision-btn py-2 rounded-lg border text-sm font-medium">🔴 REJECT</button>
+        </div>
+        <textarea id="humanRemarks" placeholder="Catatan verifikator (wajib jika REVIEW/REJECT)..." class="w-full border rounded-lg p-3 text-sm h-20"></textarea>
+        <div class="flex gap-2 mt-3">
+          <input type="text" id="verifierId" placeholder="ID Verifikator (VER-001)" class="flex-1 border rounded-lg px-3 py-2 text-sm" value="VER-001">
+          <button onclick="submitDecision()" class="bg-gray-900 text-white px-6 py-2 rounded-lg text-sm font-medium">Submit Keputusan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentSubmission = null;
+let currentDecision = null;
+let currentData = null;
+
+async function loadSubmissions() {
+  const res = await fetch('/api/v1/submissions');
+  const json = await res.json();
+  const list = document.getElementById('submissionList');
+  list.innerHTML = '';
+  json.data.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'p-3 border rounded-lg hover:bg-gray-50 cursor-pointer';
+    div.innerHTML = `
+      <p class="font-medium text-sm">${item.submission_id}</p>
+      <p class="text-xs text-gray-500">${item.employee_name} • ${item.ai_recommendation || 'PENDING'} ${item.overall_confidence ? '('+(item.overall_confidence*100).toFixed(0)+'%)' : ''}</p>
+      <p class="text-[10px] mt-1"><span class="px-2 py-0.5 rounded ${item.human_decision==='PENDING' ? 'bg-yellow-100 text-yellow-700' : item.human_decision==='APPROVE' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">${item.human_decision}</span></p>
+    `;
+    div.onclick = () => loadReport(item.submission_id);
+    list.appendChild(div);
+  });
+}
+
+async function loadReport(id) {
+  const res = await fetch(`/api/v1/reports/${id}`);
+  const json = await res.json();
+  showResult(json.json);
+}
+
+function showResult(data) {
+  currentData = data;
+  currentSubmission = data.submission_id;
+  document.getElementById('emptyState').classList.add('hidden');
+  document.getElementById('resultPanel').classList.remove('hidden');
+  
+  // Recommendation
+  const rec = data.ai_recommendation || 'PENDING';
+  document.getElementById('aiRec').innerText = rec;
+  document.getElementById('aiConf').innerText = ((data.overall_confidence||0)*100).toFixed(0)+'%';
+  document.getElementById('aiReason').innerText = data.ai_recommendation_reason || '-';
+  const card = document.getElementById('recommendationCard');
+  card.className = 'bg-white rounded-xl shadow-sm p-5 border-l-4 ' + (rec==='APPROVE' ? 'border-green-500' : rec==='REVIEW' ? 'border-yellow-500' : 'border-red-500');
+
+  // Tabs
+  renderDocTab('evidence', data.evidence_analysis);
+  renderDocTab('sppd', data.sppd_analysis);
+  renderDocTab('laporan', data.laporan_analysis);
+  renderCrossTab(data.cross_validations || []);
+}
+
+function renderDocTab(tab, doc) {
+  const el = document.getElementById(`tab-${tab}`);
+  if(!doc) { el.innerHTML = '<p class="text-xs text-gray-400">Tidak ada data</p>'; return; }
+  let html = `<p class="text-xs mb-3">Status: <span class="font-bold">${doc.status}</span> • ${doc.remarks?.length||0} remarks</p>`;
+  html += '<div class="space-y-2">';
+  (doc.remarks||[]).forEach(r => {
+    const icon = r.status==='VALID' ? '✅' : r.status==='WARNING' ? '⚠️' : '❌';
+    html += `<div class="border rounded-lg p-3 text-sm">
+      <p class="font-medium">${icon} ${r.indicator} - ${r.status} <span class="text-xs text-gray-500">(${ (r.confidence*100).toFixed(0)}%)</span></p>
+      <p class="text-xs text-gray-600 mt-1">${r.description}</p>
+      ${r.suggestion ? `<p class="text-xs text-blue-600 mt-1">💡 ${r.suggestion}</p>` : ''}
+    </div>`;
+  });
+  html += '</div>';
+  if(doc.extracted_data) {
+    html += `<details class="mt-4"><summary class="text-xs cursor-pointer">Lihat extracted data</summary><pre class="text-[11px] bg-gray-50 p-3 rounded mt-2 overflow-auto">${JSON.stringify(doc.extracted_data, null, 2)}</pre></details>`;
+  }
+  el.innerHTML = html;
+}
+
+function renderCrossTab(cross) {
+  const el = document.getElementById('tab-cross');
+  let html = '<div class="space-y-2">';
+  cross.forEach(c => {
+    const icon = c.status==='VALID' ? '✅' : c.status==='WARNING' ? '⚠️' : '❌';
+    html += `<div class="border rounded-lg p-3 text-sm">
+      <p class="font-medium">${icon} ${c.check_id} ${c.check_name} - ${c.status} <span class="text-xs text-gray-500">(${(c.confidence*100).toFixed(0)}%)</span></p>
+      <p class="text-xs text-gray-600 mt-1">${c.description}</p>
+    </div>`;
+  });
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-content').forEach(e => e.classList.add('hidden'));
+  document.getElementById(`tab-${tab}`).classList.remove('hidden');
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    b.classList.remove('border-blue-600','text-gray-900');
+    b.classList.add('text-gray-500');
+  });
+  document.querySelector(`[data-tab="${tab}"]`).classList.add('border-blue-600','text-gray-900');
+  document.querySelector(`[data-tab="${tab}"]`).classList.remove('text-gray-500');
+}
+
+function setDecision(dec) {
+  currentDecision = dec;
+  document.querySelectorAll('.decision-btn').forEach(b => b.classList.remove('bg-green-100','bg-yellow-100','bg-red-100','border-green-500','border-yellow-500','border-red-500'));
+  document.getElementById(`btn-${dec}`).classList.add(dec==='APPROVE' ? 'bg-green-100' : dec==='REVIEW' ? 'bg-yellow-100' : 'bg-red-100');
+}
+
+document.getElementById('verifyForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('btnVerify');
+  btn.disabled = true;
+  btn.innerHTML = '⏳ Memproses...';
+  document.getElementById('verifyStatus').innerText = 'Uploading & OCR + LLM analysis (30-60 detik)...';
+
+  const formData = new FormData();
+  formData.append('employee_id', document.getElementById('employee_id').value);
+  formData.append('employee_name', document.getElementById('employee_name').value);
+  formData.append('submission_id', document.getElementById('submission_id').value);
+  formData.append('evidence', document.getElementById('evidence').files[0]);
+  formData.append('sppd', document.getElementById('sppd').files[0]);
+  formData.append('laporan', document.getElementById('laporan').files[0]);
+
+  try {
+    const res = await fetch('/api/v1/verify', {method:'POST', body: formData});
+    const json = await res.json();
+    if(!res.ok) throw new Error(json.detail || 'Gagal');
+    document.getElementById('verifyStatus').innerText = '✅ Selesai: ' + json.ai_recommendation;
+    showResult(json.full_result);
+    loadSubmissions();
+  } catch(err) {
+    document.getElementById('verifyStatus').innerText = '❌ Error: ' + err.message;
+    alert(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles mr-2"></i>Verifikasi dengan AI';
+  }
+});
+
+async function submitDecision() {
+  if(!currentSubmission || !currentDecision) { alert('Pilih keputusan dulu!'); return; }
+  const remarks = document.getElementById('humanRemarks').value;
+  const verifierId = document.getElementById('verifierId').value;
+  if(!verifierId) { alert('Isi ID Verifikator'); return; }
+
+  const formData = new FormData();
+  formData.append('submission_id', currentSubmission);
+  formData.append('decision', currentDecision);
+  formData.append('remarks', remarks);
+  formData.append('verifier_id', verifierId);
+
+  const res = await fetch('/api/v1/human-decision', {method:'POST', body: formData});
+  const json = await res.json();
+  alert('Keputusan disimpan: ' + json.message);
+  loadSubmissions();
+}
+
+loadSubmissions();
+</script>
+</body>
+</html>
