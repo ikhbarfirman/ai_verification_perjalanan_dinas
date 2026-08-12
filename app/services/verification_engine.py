@@ -43,13 +43,17 @@ class VerificationEngine:
         result.total_realization = total
         result.selisih_dp = total - dp_amount
 
-        result.cross_validations = await self.analysis.cross_validate(
-            result.evidence_analysis, result.sppd_analysis, result.laporan_analysis, dp_amount
-        )
+        # result.cross_validations = await self.analysis.cross_validate(
+        #     result.evidence_analysis, result.sppd_analysis, result.laporan_analysis, dp_amount
+        # )
 
-        rec, reason, conf = await self.analysis.final_recommendation(
-            result.evidence_analysis, result.sppd_analysis, result.laporan_analysis, result.cross_validations
-        )
+        # rec, reason, conf = await self.analysis.final_recommendation(
+        #     result.evidence_analysis, result.sppd_analysis, result.laporan_analysis, result.cross_validations
+        # )
+
+        result.cross_validations, rec, reason, conf = await self.analysis.cross_validate_and_recommend(
+            result.evidence_analysis, result.sppd_analysis, result.laporan_analysis, dp_amount
+)
         result.ai_recommendation = rec
         result.ai_recommendation_reason = reason
         result.overall_confidence = conf

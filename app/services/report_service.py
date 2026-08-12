@@ -42,7 +42,7 @@ class ReportGenerator:
         ai_rec = result.ai_recommendation.value if hasattr(result.ai_recommendation, "value") else str(result.ai_recommendation)
         date_str = result.submission_date.strftime("%d-%m-%Y %H:%M") if result.submission_date else "-"
 
-        report = f"""# 📋 LAPORAN VERIFIKASI LPPD - Waruna
+        report = f"""# 📋 LAPORAN VERIFIKASI LPPD
 
 | Field | Value |
 |-------|-------|

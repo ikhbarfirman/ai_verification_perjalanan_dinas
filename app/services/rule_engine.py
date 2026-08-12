@@ -1,6 +1,6 @@
 from __future__ import annotations
 """
-Rule Engine V2 - Sesuai checklist HR Waruna
+Rule Engine V2 - Sesuai checklist HR
 Kriteria GAGAL: tgl kwitansi != periode dinas, over plafond, tidak asli
 Yellow flag: tgl hotel di luar SPPD
 No tolerance DP vs Realisasi
@@ -64,7 +64,7 @@ class RuleEngine:
                 if not (dep <= ev_date <= ret):
                     # Bedakan hotel vs kwitansi lain
                     if exp.category.value == "HOTEL":
-                        return CrossValidationResult(check_id="CV1", check_name="Tanggal Hotel vs SPPD", status=VerificationStatus.WARNING, description=f"Tgl hotel {exp.transaction_date} di luar rentang SPPD {dep_str} s/d {ret_str} -> YELLOW FLAG (sesuai SOP Waruna)", confidence=0.9, flag_color=FlagColor.YELLOW)
+                        return CrossValidationResult(check_id="CV1", check_name="Tanggal Hotel vs SPPD", status=VerificationStatus.WARNING, description=f"Tgl hotel {exp.transaction_date} di luar rentang SPPD {dep_str} s/d {ret_str} -> YELLOW FLAG (sesuai SOP)", confidence=0.9, flag_color=FlagColor.YELLOW)
                     else:
                         return CrossValidationResult(check_id="CV1", check_name="Tanggal Kwitansi vs Periode Dinas", status=VerificationStatus.ERROR, description=f"Tgl kwitansi {exp.transaction_date} tidak sesuai periode dinas {dep_str} s/d {ret_str} -> RED FLAG, LPPD harus DIREVISI", confidence=0.95, flag_color=FlagColor.RED)
 
@@ -90,13 +90,6 @@ class RuleEngine:
             return CrossValidationResult(check_id="CV6", check_name="Plafon Biaya", status=VerificationStatus.VALID, description=f"Semua biaya dalam plafond {grade}", confidence=0.9, flag_color=FlagColor.GREEN)
         except Exception as e:
             return CrossValidationResult(check_id="CV6", check_name="Plafon", status=VerificationStatus.WARNING, description=str(e), confidence=0.5)
-
-    def check_keaslian(self, evidence: DocumentAnalysis) -> CrossValidationResult:
-        """Dokumen fisik kwitansi tidak asli -> RED"""
-        for exp in evidence.expenses:
-            if not exp.is_original:
-                return CrossValidationResult(check_id="E1", check_name="Keaslian Kwitansi", status=VerificationStatus.ERROR, description=f"Kwitansi {exp.file_name} terdeteksi tidak asli/fotokopi -> RED FLAG", confidence=0.9, flag_color=FlagColor.RED)
-        return CrossValidationResult(check_id="E1", check_name="Keaslian", status=VerificationStatus.VALID, description="Semua kwitansi terdeteksi asli", confidence=0.85, flag_color=FlagColor.GREEN)
 
     def check_dp_no_tolerance(self, dp_amount: int, total_real: int) -> CrossValidationResult:
         """Tidak ada toleransi DP vs Realisasi"""

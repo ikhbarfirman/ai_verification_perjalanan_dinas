@@ -36,7 +36,6 @@ class VLLMClient:
         }
 
         async with httpx.AsyncClient(timeout=settings.llm_timeout) as client:
-            print(url)
             response = await client.post(url, headers=self.headers, json=payload)
 
         if response.status_code != 200:

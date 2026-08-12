@@ -1,6 +1,6 @@
 from __future__ import annotations
 """
-Klasifikasi Pengeluaran - WAJIB sesuai checklist HR Waruna:
+Klasifikasi Pengeluaran - WAJIB sesuai checklist HR:
 Boarding Pass, Toll, BBM, Struk Pembayaran, Hotel, dll
 """
 import re
@@ -10,44 +10,7 @@ from ..models.enums import ExpenseCategory
 from ..clients.vllm_client import VLLMClient
 from ..utils.json_parser import LLMJsonParser
 from ..utils.logger import logger
-
-SYSTEM_PROMPT_CLASSIFY = """Anda adalah classifier struk perjalanan dinas.
-
-Kategori WAJIB:
-- BOARDING_PASS: boarding pass pesawat/kapal berangkat & pulang (MANDATORY)
-- TOLL: struk toll
-- BBM: struk bensin/SPBU
-- HOTEL: kwitansi hotel/penginapan
-- MEAL: struk makan
-- TRANSPORT: taxi, ojek, bus
-- PAYMENT_RECEIPT: struk pembayaran umum (MANDATORY)
-- OTHER: lainnya
-- UNKNOWN: tidak jelas
-
-Output WAJIB JSON:
-{
-  "expenses": [
-    {
-      "page": 1,
-      "category": "BOARDING_PASS",
-      "merchant_name": "Garuda Indonesia",
-      "transaction_date": "15-03-2025",
-      "amount_raw": "Rp 1.200.000",
-      "amount": 1200000,
-      "location": "CGK-SUB",
-      "is_original": true,
-      "confidence": 0.95,
-      "description": "Boarding pass CGK-SUB"
-    }
-  ]
-}
-
-Aturan:
-- 1 halaman bisa 1 expense, tapi 1 PDF 10-20 halaman bisa banyak expense
-- Boarding pass berangkat & pulang itu MANDATORY - harus ada 2
-- Tanggal format DD-MM-YYYY
-- amount harus angka tanpa titik/koma
-"""
+from ..prompts.templates import SYSTEM_PROMPT_CLASSIFY
 
 class ClassificationService:
     def __init__(self, vllm_client=None):
@@ -66,7 +29,7 @@ class ClassificationService:
 
             File: {file_name}
             --- OCR ---
-            {ocr_markdown[:10000]}
+            {ocr_markdown[:6000]}
             --- END ---
 
             Output JSON expenses array sesuai format."""
@@ -106,7 +69,6 @@ class ClassificationService:
                         amount_raw=amount_raw,
                         location=item.get("location","")[:100],
                         description=item.get("description","")[:200],
-                        is_original=item.get("is_original", True),
                         confidence=float(item.get("confidence",0.85))
                     ))
                 except Exception as e:
