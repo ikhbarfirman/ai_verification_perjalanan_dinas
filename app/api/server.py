@@ -14,7 +14,7 @@ from app.services.report_service import ReportGenerator
 from app.models.schemas import VerificationResult
 from app.config import settings
 
-app = FastAPI(title="Waruna LPPD AI Verifikasi", description="On-Premise 48GB RAM, No Cloud - HRIS Embed", version="2.0.0")
+app = FastAPI(title="LPPD AI Verifikasi", description="On-Premise 48GB RAM, No Cloud - HRIS Embed", version="2.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
 BASE_DIR = Path(__file__).parent.parent.parent
